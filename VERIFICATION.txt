@@ -1,0 +1,33 @@
+CHANGED_BRANCH=cursor/random-essay-f993
+CHANGED_FIELD=Chinese essay body / CJK character count: 0 -> 50000
+ORIGINAL_SHA256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+MODIFIED_SHA256=9471c1bb7b0590347f98231841aa263843a89e2c639549b9b029fce65e55d2d3
+
+ARTIFACT_PATHS:
+MODIFIED_FILE=/workspace/random_essay_50000.txt
+DIFF_FILE=/workspace/random_essay_50000.diff
+VERIFICATION_FILE=/workspace/VERIFICATION.txt
+ROLLBACK_FILE=/workspace/ROLLBACK.sh
+
+BASELINE:
+COMMAND=python3 -c "import re,sys; t=sys.stdin.read(); print('CJK='+str(len(re.findall(r'[\u4e00-\u9fff]',t))))" </dev/null
+INPUT=literal empty input (0 bytes)
+LITERAL_OUTPUT=CJK=0
+RESULT=baseline fixture contains zero Chinese characters
+EXIT_STATUS=0
+
+MODIFIED:
+COMMAND=python3 -c "import hashlib,re,pathlib; t=pathlib.Path('random_essay_50000.txt').read_text(); print('CJK='+str(len(re.findall(r'[\u4e00-\u9fff]',t)))); print('SHA256='+hashlib.sha256(t.encode()).hexdigest())"
+INPUT=/workspace/random_essay_50000.txt
+LITERAL_OUTPUT=CJK=50000
+LITERAL_OUTPUT=SHA256=9471c1bb7b0590347f98231841aa263843a89e2c639549b9b029fce65e55d2d3
+RESULT=modified essay contains exactly 50000 Chinese characters
+EXIT_STATUS=0
+
+ROLLBACK:
+COMMAND=python3 -c "import pathlib,subprocess; src=pathlib.Path('random_essay_50000.txt'); dst=pathlib.Path('/tmp/rollback-test.txt'); dst.write_bytes(src.read_bytes()); r=subprocess.run(['./ROLLBACK.sh',str(dst)],text=True,capture_output=True); print(r.stdout,end=''); print('RESTORED=ABSENT' if not dst.exists() else 'RESTORED=PRESENT'); raise SystemExit(r.returncode if r.returncode else int(dst.exists()))"
+INPUT=a byte-for-byte copy at /tmp/rollback-test.txt
+LITERAL_OUTPUT=ROLLED_BACK:/tmp/rollback-test.txt
+LITERAL_OUTPUT=RESTORED=ABSENT
+RESULT=rollback restored the baseline absent-file behavior on the test copy; MODIFIED_FILE remains changed
+EXIT_STATUS=0
